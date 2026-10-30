@@ -249,3 +249,25 @@ test("report rejects unsupported standards and mismatched thresholds", () => {
     /Unsupported WCAG22 threshold/,
   );
 });
+
+for (const aliasType of ["symlink", "hardlink"]) {
+  test(`report refuses a ${aliasType} output alias without changing source JSON`, (t) => {
+    const temporaryDirectory = fs.mkdtempSync(
+      path.join(os.tmpdir(), "chromacheck-report-alias-"),
+    );
+    t.after(() => fs.rmSync(temporaryDirectory, { recursive: true, force: true }));
+    const inputPath = path.join(temporaryDirectory, "scan.json");
+    const outputPath = path.join(temporaryDirectory, "report.md");
+    const original = JSON.stringify(payload([issue({ wcagRatio: 1.2 })]));
+    fs.writeFileSync(inputPath, original);
+    if (aliasType === "symlink") fs.symlinkSync(inputPath, outputPath);
+    else fs.linkSync(inputPath, outputPath);
+
+    assert.throws(
+      () => buildReportFromJsonFile(inputPath, outputPath),
+      /Output path must differ/,
+    );
+    assert.equal(fs.readFileSync(inputPath, "utf8"), original);
+    assert.equal(fs.readFileSync(outputPath, "utf8"), original);
+  });
+}

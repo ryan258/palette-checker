@@ -459,7 +459,13 @@ function buildReportFromJsonFile(inputPath, outputPath) {
   const absoluteOutput = path.resolve(
     outputPath || absoluteInput.replace(/\.json$/i, "") + ".md",
   );
-  if (absoluteOutput === absoluteInput) {
+  let outputAliasesInput = absoluteOutput === absoluteInput;
+  if (!outputAliasesInput && fs.existsSync(absoluteOutput)) {
+    const inputStat = fs.statSync(absoluteInput);
+    const outputStat = fs.statSync(absoluteOutput);
+    outputAliasesInput = inputStat.dev === outputStat.dev && inputStat.ino === outputStat.ino;
+  }
+  if (outputAliasesInput) {
     throw new Error("Output path must differ from the input JSON path");
   }
   fs.mkdirSync(path.dirname(absoluteOutput), { recursive: true });
