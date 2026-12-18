@@ -42,7 +42,7 @@ function findCompositeBackground(node) {
         if (typeof solidPaint.opacity !== "number" || solidPaint.opacity >= 1) {
           return solidPaint.color;
         }
-        return solidPaint.color;
+        return blendColors(solidPaint.color, solidPaint.opacity, { r: 1, g: 1, b: 1 });
       }
     }
     current = current.parent;
