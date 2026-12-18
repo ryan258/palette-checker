@@ -74,7 +74,7 @@ function buildComputedAnnotations(data, rendered) {
         value: outlineHex.toUpperCase(),
         preview: outlineHex,
         ratio,
-        level: ratio >= 3 ? "AA Large" : "Fail",
+        level: ratio >= 3 ? "AA" : "Fail",
         note: `${computed.outlineWidth} ${computed.outlineStyle} focus edge`,
       });
     }
@@ -89,7 +89,7 @@ function buildComputedAnnotations(data, rendered) {
         value: borderHex.toUpperCase(),
         preview: borderHex,
         ratio,
-        level: ratio >= 3 ? "AA Large" : "Fail",
+        level: ratio >= 3 ? "AA" : "Fail",
         note: `${computed.borderWidth} ${computed.borderStyle} edge`,
       });
     }
@@ -104,7 +104,7 @@ function buildComputedAnnotations(data, rendered) {
       value: shadowHex.toUpperCase(),
       preview: shadowHex,
       ratio,
-      level: ratio >= 3 ? "AA Large" : "Fail",
+      level: ratio >= 3 ? "AA" : "Fail",
       note: "Shadow color against the effective background",
     });
   }

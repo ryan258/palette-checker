@@ -270,7 +270,7 @@ export function renderDomainComparison() {
         <strong>${escapeHtml(page.title)}</strong>
         <p>${formatScanTimestamp(page.extractedAt)} · ${page.issueCount} issues</p>
       </div>
-      <span class="theme-note">${page.isActive ? "Current" : deriveDomain(page.url)}</span>
+      <span class="theme-note">${page.isActive ? "Current" : escapeHtml(deriveDomain(page.url))}</span>
     `;
     domainList.appendChild(row);
   });
@@ -406,13 +406,13 @@ export function renderPickedResult(pickerResultOrFg, fallbackBg) {
 
   pickedSection.style.display = "";
   pickedResult.innerHTML = `
-    <div class="picked-preview" style="background:${bg};color:${fg};">
+    <div class="picked-preview" style="background:${escapeAttribute(bg)};color:${escapeAttribute(fg)};">
       Live element contrast
     </div>
     <div class="picked-details">
       <div class="picked-colors">
-        <span>Text: ${fg.toUpperCase()}</span>
-        <span>Background: ${bg.toUpperCase()}</span>
+        <span>Text: ${escapeHtml(fg.toUpperCase())}</span>
+        <span>Background: ${escapeHtml(bg.toUpperCase())}</span>
       </div>
       ${
         fontSize || fontWeight || tagName
@@ -519,9 +519,9 @@ export function renderCombinations() {
     const polarityLabel = getAPCAPolarity(apcaScore).label;
 
     row.innerHTML = `
-      <div class="combo-preview-mini" style="background:${bgHex};color:${textHex};">Aa</div>
+      <div class="combo-preview-mini" style="background:${escapeAttribute(bgHex)};color:${escapeAttribute(textHex)};">Aa</div>
       <div class="combo-info">
-        <div class="combo-colors-label">${textHex.toUpperCase()} on ${bgHex.toUpperCase()}</div>
+        <div class="combo-colors-label">${escapeHtml(textHex.toUpperCase())} on ${escapeHtml(bgHex.toUpperCase())}</div>
         <div class="combo-scores">
           <div class="score-group ${state.settings.standard === "APCA" ? "inactive-standard" : "active-standard"}">
             <span class="score-label">WCAG</span>
@@ -539,7 +539,7 @@ export function renderCombinations() {
         </div>
       </div>
       <button type="button" class="btn-icon btn-pin ${isPinned ? "active" : ""}"
-        data-fg="${textHex}" data-bg="${bgHex}" data-ratio="${wcagRatio}" data-level="${wcagLevel}" data-wcag-level="${wcagLevel}" data-apca-level="${apcaLevel}" data-apca-score="${apcaScore}" title="${isPinned ? "Unpin result" : "Pin result"}">
+        data-fg="${escapeAttribute(textHex)}" data-bg="${escapeAttribute(bgHex)}" data-ratio="${wcagRatio}" data-level="${wcagLevel}" data-wcag-level="${wcagLevel}" data-apca-level="${apcaLevel}" data-apca-score="${apcaScore}" title="${isPinned ? "Unpin result" : "Pin result"}">
         <svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
           <path d="m19 21-7-4-7 4V5a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2v16z"></path>
         </svg>
@@ -624,7 +624,7 @@ export function buildIssueGroupElement(group) {
 
   row.innerHTML = `
     <div class="issue-row-main">
-      <div class="combo-preview-mini" style="background:${issue.bgColor};color:${issue.textColor};">
+      <div class="combo-preview-mini" style="background:${escapeAttribute(issue.bgColor)};color:${escapeAttribute(issue.textColor)};">
         ${getIssuePreviewGlyph(issue)}
       </div>
       <div class="issue-info">
@@ -637,20 +637,20 @@ export function buildIssueGroupElement(group) {
           ${
             group.variantCount === 1
               ? `<span class="issue-tag">${escapeHtml(issue.tagName)}</span>
-          ${issue.type === "text" || issue.type === "placeholder" ? `<span class="issue-font">${issue.fontSize} / ${issue.fontWeight}</span>` : ""}`
+          ${issue.type === "text" || issue.type === "placeholder" ? `<span class="issue-font">${escapeHtml(issue.fontSize)} / ${escapeHtml(issue.fontWeight)}</span>` : ""}`
               : `<span class="issue-font">Grouped by shared contrast colors</span>`
           }
           <span class="issue-polarity">${escapeHtml(apcaDetails.polarity.label)}</span>
           ${textTokens
             .map(
               (token) =>
-                `<span class="issue-token" title="Foreground: ${issue.textColor}">${escapeHtml(token)}</span>`,
+                `<span class="issue-token" title="Foreground: ${escapeAttribute(issue.textColor)}">${escapeHtml(token)}</span>`,
             )
             .join("")}
           ${bgTokens
             .map(
               (token) =>
-                `<span class="issue-token" title="Background: ${issue.bgColor}">${escapeHtml(token)}</span>`,
+                `<span class="issue-token" title="Background: ${escapeAttribute(issue.bgColor)}">${escapeHtml(token)}</span>`,
             )
             .join("")}
         </div>
