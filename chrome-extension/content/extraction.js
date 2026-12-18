@@ -238,10 +238,13 @@ export function extractElementPairs() {
 
     // Links without underlines must have 3:1 contrast with surrounding text
     if (!linkStyle.textDecorationLine.includes("underline")) {
-      const linkColorHex = rgbToHex(linkStyle.color);
-      const parentColorHex = rgbToHex(parentStyle.color);
-
-      if (linkColorHex && parentColorHex && linkColorHex !== parentColorHex) {
+      const linkRGBA = parseRGBA(linkStyle.color);
+      const parentRGBA = parseRGBA(parentStyle.color);
+      if (linkRGBA && linkRGBA.a > 0 && parentRGBA && parentRGBA.a > 0) {
+        const renderedLink = getRenderedPair(linkEl, linkRGBA);
+        const renderedParent = getRenderedPair(parentEl, parentRGBA);
+        const linkColorHex = componentsToHex(renderedLink.text);
+        const parentColorHex = componentsToHex(renderedParent.text);
         const id =
           linkEl.getAttribute(TRACKED_ID_ATTR) || String(idCounter++);
         trackElement(id, linkEl);
@@ -256,7 +259,7 @@ export function extractElementPairs() {
           tagName: "a",
           fontSize: linkStyle.fontSize,
           fontWeight: linkStyle.fontWeight,
-          hasBackgroundImage: Boolean(getRenderedPair(linkEl, parseRGBA(linkStyle.color) || { r: 0, g: 0, b: 0, a: 1 }).hasBackgroundImage),
+          hasBackgroundImage: Boolean(renderedLink.hasBackgroundImage),
           type: "link-contrast",
         });
       }
@@ -393,9 +396,10 @@ export function extractElementPairs() {
 
   // Phase 6: Interactive Target Size (WCAG 2.2)
   queryAllDeep(
-    "button, a, input, select, textarea, [role='button'], [role='link']",
+    "button, a[href], input:not([type='hidden']), select, textarea, [role='button'], [role='link']",
   ).forEach((el) => {
     if (!isContentVisible(el)) return;
+    if (el.disabled || el.getAttribute("aria-disabled") === "true") return;
 
     const rect = el.getBoundingClientRect();
     const style = window.getComputedStyle(el);

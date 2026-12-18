@@ -546,19 +546,19 @@ async function startServer(routes) {
 
 async function withBrowser(routes, pathname, callback) {
   const server = await startServer(routes);
-  const browser = await puppeteer.launch({
-    headless: "new",
-    args: ["--no-sandbox", "--disable-setuid-sandbox"],
-  });
-
+  let browser;
   try {
+    browser = await puppeteer.launch({
+      headless: "new",
+      args: ["--no-sandbox", "--disable-setuid-sandbox"],
+    });
     const page = await browser.newPage();
     await page.goto(`${server.baseUrl}${pathname}`, {
       waitUntil: "networkidle0",
     });
     return await callback(page);
   } finally {
-    await browser.close();
+    if (browser) await browser.close();
     await server.close();
   }
 }
@@ -743,4 +743,46 @@ test('text held invisible by a pending entrance animation is measured in its set
   assert.equal(animated.bgColor.toLowerCase(), '#ecf9f6');
   const hidden = pairs.find((item) => item.selector === '#hidden-static' && item.type === 'text');
   if (hidden) assert.equal(hidden.textColor.toLowerCase(), hidden.bgColor.toLowerCase(), 'plain opacity:0 keeps its current behaviour');
+});
+
+test('non-underlined 1:1 links are flagged, disabled/non-href controls are skipped by target-size, and smooth scroll does not break offscreen layers', { skip: puppeteerSkip }, async () => {
+  const html = `<!doctype html><html style="scroll-behavior:smooth"><head><style>
+    @media (prefers-color-scheme: dark) { body { color: #eee; } }
+  </style></head><body style="margin:0;background:#ffffff;color:#222222">
+    <p>Read the <a id="same-link" href="/guide" style="color:#222222;text-decoration:none">guide</a> here.</p>
+    <a id="anchor-no-href" style="display:inline-block;width:10px;height:10px">x</a>
+    <button id="disabled-btn" disabled style="width:10px;height:10px;padding:0;border:0">x</button>
+    <div style="height:3000px"></div>
+    <section style="position:relative;height:200px">
+      <div style="position:absolute;inset:0;background:#1e3a5f"></div>
+      <div style="position:relative"><h2 id="smooth-offscreen" style="color:#ffffff;margin:0">Smooth Footer</h2></div>
+    </section></body></html>`;
+  const { pairs, scrollY, themeCandidates } = await withBrowser(
+    { '/review-fixes.html': html },
+    '/review-fixes.html',
+    (page) => page.evaluate(async () => {
+      const { extractElementPairs } = await import('/chrome-extension/content/extraction.js');
+      const { detectThemeCandidates } = await import('/chrome-extension/content/theme-audit.js');
+      return {
+        pairs: extractElementPairs(),
+        scrollY: window.scrollY,
+        themeCandidates: detectThemeCandidates().candidates.map((c) => c.label),
+      };
+    }),
+  );
+  const link = pairs.find((item) => item.selector === '#same-link' && item.type === 'link-contrast');
+  assert.ok(link, '1:1 non-underlined link must be reported as a link-contrast pair');
+  assert.equal(link.textColor.toLowerCase(), '#222222');
+  assert.equal(link.bgColor.toLowerCase(), '#222222');
+
+  assert.equal(pairs.some((item) => item.selector === '#anchor-no-href' && item.type === 'target-size'), false);
+  assert.equal(pairs.some((item) => item.selector === '#disabled-btn' && item.type === 'target-size'), false);
+
+  const smooth = pairs.find((item) => item.selector === '#smooth-offscreen' && item.type === 'text');
+  assert.ok(smooth);
+  assert.equal(smooth.bgColor.toLowerCase(), '#1e3a5f');
+  assert.equal(scrollY, 0);
+
+  assert.ok(themeCandidates.includes('color-scheme dark'));
+  assert.ok(themeCandidates.includes('color-scheme light'));
 });

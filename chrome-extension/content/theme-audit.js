@@ -44,10 +44,10 @@ export function collectThemeSignals() {
     );
   }
 
-  return { selectors, notes };
+  return { selectors, notes, prefersDark };
 }
 export function detectThemeCandidates() {
-  const { selectors, notes } = collectThemeSignals();
+  const { selectors, notes, prefersDark } = collectThemeSignals();
   const candidates = [];
   const seen = new Set();
 
@@ -192,7 +192,7 @@ export function detectThemeCandidates() {
     }
   });
 
-  if (selectorText.includes("prefers-color-scheme")) {
+  if (prefersDark) {
     addCandidate(
       "color-scheme dark",
       "documentElement",

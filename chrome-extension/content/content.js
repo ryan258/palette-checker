@@ -120,7 +120,11 @@
     const { scrollX, scrollY } = window;
     const offscreen = rect.top + rect.height / 2 < 0 || rect.top + rect.height / 2 >= window.innerHeight;
     if (offscreen) {
-      window.scrollTo(scrollX, scrollY + rect.top + rect.height / 2 - window.innerHeight / 2);
+      window.scrollTo({
+        left: scrollX,
+        top: scrollY + rect.top + rect.height / 2 - window.innerHeight / 2,
+        behavior: "instant"
+      });
       rect = el.getBoundingClientRect();
     }
     try {
@@ -130,7 +134,7 @@
       const anchor = stack.findIndex((node) => node === el || node.contains(el));
       return anchor === -1 ? null : { anchor: stack[anchor], below: stack.slice(anchor + 1) };
     } finally {
-      if (offscreen) window.scrollTo(scrollX, scrollY);
+      if (offscreen) window.scrollTo({ left: scrollX, top: scrollY, behavior: "instant" });
     }
   }
   function buildRenderChain(el) {
@@ -436,9 +440,13 @@
       const linkStyle = window.getComputedStyle(linkEl);
       const parentStyle = window.getComputedStyle(parentEl);
       if (!linkStyle.textDecorationLine.includes("underline")) {
-        const linkColorHex = rgbToHex(linkStyle.color);
-        const parentColorHex = rgbToHex(parentStyle.color);
-        if (linkColorHex && parentColorHex && linkColorHex !== parentColorHex) {
+        const linkRGBA = parseRGBA(linkStyle.color);
+        const parentRGBA = parseRGBA(parentStyle.color);
+        if (linkRGBA && linkRGBA.a > 0 && parentRGBA && parentRGBA.a > 0) {
+          const renderedLink = getRenderedPair(linkEl, linkRGBA);
+          const renderedParent = getRenderedPair(parentEl, parentRGBA);
+          const linkColorHex = componentsToHex(renderedLink.text);
+          const parentColorHex = componentsToHex(renderedParent.text);
           const id = linkEl.getAttribute(TRACKED_ID_ATTR) || String(idCounter++);
           trackElement(id, linkEl);
           pairs.push({
@@ -451,7 +459,7 @@
             tagName: "a",
             fontSize: linkStyle.fontSize,
             fontWeight: linkStyle.fontWeight,
-            hasBackgroundImage: Boolean(getRenderedPair(linkEl, parseRGBA(linkStyle.color) || { r: 0, g: 0, b: 0, a: 1 }).hasBackgroundImage),
+            hasBackgroundImage: Boolean(renderedLink.hasBackgroundImage),
             type: "link-contrast"
           });
         }
@@ -566,9 +574,10 @@
       }
     });
     queryAllDeep(
-      "button, a, input, select, textarea, [role='button'], [role='link']"
+      "button, a[href], input:not([type='hidden']), select, textarea, [role='button'], [role='link']"
     ).forEach((el) => {
       if (!isContentVisible(el)) return;
+      if (el.disabled || el.getAttribute("aria-disabled") === "true") return;
       const rect = el.getBoundingClientRect();
       const style = window.getComputedStyle(el);
       if (isInlineTextTarget(el, style)) return;
@@ -1485,10 +1494,10 @@
         "Detected forced-colors rules. Native Windows High Contrast emulation is reported but not overridden from the content script."
       );
     }
-    return { selectors, notes };
+    return { selectors, notes, prefersDark };
   }
   function detectThemeCandidates() {
-    const { selectors, notes } = collectThemeSignals();
+    const { selectors, notes, prefersDark } = collectThemeSignals();
     const candidates = [];
     const seen = /* @__PURE__ */ new Set();
     function addCandidate(label, target, kind, key, value, note) {
@@ -1629,7 +1638,7 @@
         );
       }
     });
-    if (selectorText.includes("prefers-color-scheme")) {
+    if (prefersDark) {
       addCandidate(
         "color-scheme dark",
         "documentElement",

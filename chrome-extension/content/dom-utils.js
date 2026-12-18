@@ -68,7 +68,11 @@ function paintedStackBelow(el) {
   const offscreen = rect.top + rect.height / 2 < 0 || rect.top + rect.height / 2 >= window.innerHeight;
   // ponytail: instant scroll per offscreen element; batch by viewport band if large pages get slow.
   if (offscreen) {
-    window.scrollTo(scrollX, scrollY + rect.top + rect.height / 2 - window.innerHeight / 2);
+    window.scrollTo({
+      left: scrollX,
+      top: scrollY + rect.top + rect.height / 2 - window.innerHeight / 2,
+      behavior: "instant",
+    });
     rect = el.getBoundingClientRect();
   }
   try {
@@ -79,7 +83,7 @@ function paintedStackBelow(el) {
     const anchor = stack.findIndex((node) => node === el || node.contains(el));
     return anchor === -1 ? null : { anchor: stack[anchor], below: stack.slice(anchor + 1) };
   } finally {
-    if (offscreen) window.scrollTo(scrollX, scrollY);
+    if (offscreen) window.scrollTo({ left: scrollX, top: scrollY, behavior: "instant" });
   }
 }
 
