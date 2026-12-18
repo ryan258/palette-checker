@@ -60,6 +60,18 @@ async function runAudit(targetUrl, options = {}) {
   const puppeteer = require("puppeteer");
   let browser;
 
+  let parsedUrl;
+  try {
+    parsedUrl = new URL(String(targetUrl || ""));
+  } catch {
+    console.error(chalk.red(`Invalid target URL: "${targetUrl}". Provide an http:, https:, or file: URL.`));
+    return { exitCode: 1, error: new Error(`Invalid target URL: ${targetUrl}`) };
+  }
+  if (!["http:", "https:", "file:"].includes(parsedUrl.protocol)) {
+    console.error(chalk.red(`Unsupported URL protocol "${parsedUrl.protocol}". Supported protocols: http:, https:, file:.`));
+    return { exitCode: 1, error: new Error(`Unsupported URL protocol: ${parsedUrl.protocol}`) };
+  }
+
   const validStandards = ["WCAG21", "WCAG22", "APCA"];
   const validFormats = ["json", "markdown", "text"];
 
@@ -147,7 +159,7 @@ async function runAudit(targetUrl, options = {}) {
       "return { extractElementPairs, extractColors, auditFocusIndicators };\n};",
     );
 
-    if (finalContentJs === contentJs) {
+    if (modifiedContentJs === contentJs || finalContentJs === modifiedContentJs) {
       throw new Error(
         "Failed to transform content.js IIFE wrapper. " +
           "Please check if the esbuild bundle format has changed.",

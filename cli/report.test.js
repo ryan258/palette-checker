@@ -271,3 +271,52 @@ for (const aliasType of ["symlink", "hardlink"]) {
     assert.equal(fs.readFileSync(outputPath, "utf8"), original);
   });
 }
+
+test("missing focus indicators do not suggest editing #ff0000 placeholder colors or merge with measured focus rings", () => {
+  const scan = payload([
+    issue({
+      id: "focus-missing",
+      type: "focus-indicator",
+      focusProblem: "missing",
+      selector: "button.no-ring",
+      textColor: "#ff0000",
+      bgColor: "#ff0000",
+      foregroundProperty: "outline-color",
+      wcagRatio: 1,
+      wcagLevel: "Fail",
+      textPreview: "Missing visible focus indicator",
+    }),
+    issue({
+      id: "focus-measured",
+      type: "focus-indicator",
+      selector: "button.red-ring",
+      textColor: "#ff0000",
+      bgColor: "#ff0000",
+      foregroundProperty: "outline-color",
+      wcagRatio: 1,
+      wcagLevel: "Fail",
+      textPreview: "Focus indicator outline-color",
+    }),
+  ]);
+
+  const report = renderActionableMarkdownReport(scan);
+
+  assert.match(report, /\| Consolidated actions \| 2 \|/);
+  assert.match(report, /No visible focus indicator detected/);
+  assert.match(report, /Confirm with keyboard navigation \(Tab\/Shift\+Tab\)/);
+  assert.doesNotMatch(report, /Change outline-color from #ff0000[\s\S]*button\.no-ring/);
+});
+
+test("buildReportFromJsonFile rejects malformed scan payloads cleanly", (t) => {
+  const temporaryDirectory = fs.mkdtempSync(
+    path.join(os.tmpdir(), "chromacheck-report-malformed-"),
+  );
+  t.after(() => fs.rmSync(temporaryDirectory, { recursive: true, force: true }));
+  const inputPath = path.join(temporaryDirectory, "bad.json");
+  fs.writeFileSync(inputPath, JSON.stringify({ url: "https://example.com" }));
+
+  assert.throws(
+    () => buildReportFromJsonFile(inputPath),
+    /ChromaCheck scan payload with settings and issues is required/,
+  );
+});

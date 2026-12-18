@@ -82,6 +82,9 @@ function formatMeasurement(issue, settings) {
   if (issue.type === "target-size") {
     return issue.textPreview || "Below the 24 × 24 CSS px minimum";
   }
+  if (issue.type === "focus-indicator" && issue.focusProblem === "missing") {
+    return "No visible focus indicator detected";
+  }
   if (settings.standard === "APCA") {
     return Number.isFinite(issue.apcaScore)
       ? `Lc ${issue.apcaScore.toFixed(1)} (${issue.apcaLevel})`
@@ -118,6 +121,7 @@ function normalizedRatio(issue) {
 function groupKey(issue, settings) {
   return JSON.stringify([
     issue.type || "unknown",
+    issue.focusProblem || "",
     issue.foregroundProperty || "",
     String(issue.textColor || "").toLowerCase(),
     String(issue.bgColor || "").toLowerCase(),
@@ -192,6 +196,17 @@ function recommendationFor(group, settings) {
         "Make the applicability decision once for the shared component, then apply any necessary fix there so all affected instances remain consistent. Do not derive a replacement link color from the measured link-to-text contrast alone: it must also be checked against the page background.",
       verify:
         "Confirm links remain distinguishable without relying on hue, including hover, focus, visited, and forced-colors states.",
+    };
+  }
+
+  if (issue.type === "focus-indicator" && issue.focusProblem === "missing") {
+    return {
+      action:
+        "Confirm with keyboard navigation (Tab/Shift+Tab) whether a visible focus indicator appears. Some controls rely on :focus-visible or custom keyboard handlers that programmatic focus() does not trigger. If no indicator appears for keyboard users, add a visible focus indicator (such as outline or box-shadow) with at least 3.0:1 contrast against adjacent colors.",
+      startingPoint:
+        "Update the shared interactive control or :focus-visible style rule rather than removing browser default focus outlines.",
+      verify:
+        "Keyboard through every affected control and verify the indicator is clearly visible in default, hover, focus-visible, and forced-colors states before rerunning the scan.",
     };
   }
 
@@ -445,9 +460,12 @@ function renderActionableMarkdownReport(payload, suppliedFailures) {
 }
 
 function reportFailures(payload) {
+  if (!payload || !Array.isArray(payload.issues) || !payload.settings) {
+    throw new TypeError("A ChromaCheck scan payload with settings and issues is required");
+  }
   const settings = {
-    standard: String(payload?.settings?.standard || "WCAG21").toUpperCase(),
-    threshold: String(payload?.settings?.threshold || "AA").toUpperCase(),
+    standard: String(payload.settings.standard || "WCAG21").toUpperCase(),
+    threshold: String(payload.settings.threshold || "AA").toUpperCase(),
   };
   return payload.issues.filter((issue) => isCliFailure(issue, settings));
 }
@@ -455,7 +473,7 @@ function reportFailures(payload) {
 function buildReportFromJsonFile(inputPath, outputPath) {
   const absoluteInput = path.resolve(inputPath);
   const payload = JSON.parse(fs.readFileSync(absoluteInput, "utf8"));
-  const markdown = renderActionableMarkdownReport(payload, reportFailures(payload));
+  const markdown = renderActionableMarkdownReport(payload);
   const absoluteOutput = path.resolve(
     outputPath || absoluteInput.replace(/\.json$/i, "") + ".md",
   );

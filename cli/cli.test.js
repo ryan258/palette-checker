@@ -71,6 +71,12 @@ test("runAudit rejects invalid standard, threshold, and format options with exit
     output: "report.txt",
   });
   assert.equal(resBadTextOutput.exitCode, 1);
+
+  const resBadUrl = await runAudit("not-a-url", {});
+  assert.equal(resBadUrl.exitCode, 1);
+
+  const resJsUrl = await runAudit("javascript:alert(1)", {});
+  assert.equal(resJsUrl.exitCode, 1);
 });
 
 test("WCAG 2.2 CLI scans include focus indicator issues", () => {
