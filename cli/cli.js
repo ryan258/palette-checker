@@ -4,17 +4,7 @@ const { program } = require("commander");
 const chalk = require("chalk");
 const fs = require("fs");
 const path = require("path");
-const contrastPath = fs.existsSync(
-  path.join(__dirname, "../chrome-extension/shared/contrast.js"),
-)
-  ? path.join(__dirname, "../chrome-extension/shared/contrast.js")
-  : path.join(__dirname, "./shared/contrast.js");
-
 const {
-  normalizeStandard,
-} = require(contrastPath);
-const {
-  getRequiredAPCALevel,
   buildCliIssues,
   isValidThresholdForStandard,
   isCliFailure,
@@ -23,8 +13,6 @@ const { renderActionableMarkdownReport } = require("./report.js");
 
 function buildPageAuditRunnerSource(contentCode) {
   return `
-    ${contentCode}
-
     window.chrome = {
       runtime: {
         onMessage: { addListener: () => {} },
@@ -32,7 +20,21 @@ function buildPageAuditRunnerSource(contentCode) {
       }
     };
 
-    const core = chromacheckInit();
+    ${contentCode}
+
+    const core =
+      typeof chromacheckInit === "function"
+        ? chromacheckInit()
+        : globalThis.__chromacheckContent;
+    if (
+      !core ||
+      typeof core.extractElementPairs !== "function" ||
+      typeof core.extractColors !== "function"
+    ) {
+      throw new Error(
+        "ChromaCheck content bundle did not expose extractElementPairs/extractColors",
+      );
+    }
     const pairs = core.extractElementPairs() || [];
     const colors = core.extractColors() || [];
 
@@ -105,7 +107,7 @@ async function runAudit(targetUrl, options = {}) {
     };
   }
 
-  const activeStandard = normalizeStandard(rawStandard);
+  const activeStandard = rawStandard;
   const threshold = rawThreshold;
   const format = rawFormat;
 
@@ -132,6 +134,9 @@ async function runAudit(targetUrl, options = {}) {
 
     browser = await puppeteer.launch({
       headless: true,
+      ...(process.env.PUPPETEER_EXECUTABLE_PATH
+        ? { executablePath: process.env.PUPPETEER_EXECUTABLE_PATH }
+        : {}),
       args: puppeteerArgs,
     });
 
@@ -148,25 +153,7 @@ async function runAudit(targetUrl, options = {}) {
       ? path.join(__dirname, "../chrome-extension/content/content.js")
       : path.join(__dirname, "./content/content.js");
 
-    let contentJs = fs.readFileSync(contentJsPath, "utf8");
-
-    const modifiedContentJs = contentJs.replace(
-      /^\(\(\)\s*=>\s*\{/m,
-      "const chromacheckInit = () => {\n",
-    );
-    const finalContentJs = modifiedContentJs.replace(
-      /\}\)\(\);\s*$/m,
-      "return { extractElementPairs, extractColors, auditFocusIndicators };\n};",
-    );
-
-    if (modifiedContentJs === contentJs || finalContentJs === modifiedContentJs) {
-      throw new Error(
-        "Failed to transform content.js IIFE wrapper. " +
-          "Please check if the esbuild bundle format has changed.",
-      );
-    }
-    contentJs = finalContentJs;
-
+    const contentJs = fs.readFileSync(contentJsPath, "utf8");
     const auditRunnerSource = buildPageAuditRunnerSource(contentJs);
     const auditResults = await page.evaluate(
       (runnerSource, isWcag22) => {
@@ -338,8 +325,5 @@ if (require.main === module) {
 
 module.exports = {
   buildPageAuditRunnerSource,
-  buildCliIssues,
-  getRequiredAPCALevel,
-  isCliFailure,
   runAudit,
 };

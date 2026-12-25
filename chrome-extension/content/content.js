@@ -1924,6 +1924,11 @@
   });
 
   // content/index.js
+  globalThis.__chromacheckContent = {
+    extractElementPairs,
+    extractColors,
+    auditFocusIndicators
+  };
   if (document.readyState === "loading") {
     document.addEventListener("DOMContentLoaded", initColorBlindnessFilters, {
       once: true

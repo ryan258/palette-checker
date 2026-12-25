@@ -44,6 +44,8 @@ jobs:
           git diff --exit-code chrome-extension/content/content.js
       - name: CLI tests
         run: npm test --prefix cli
+      - name: Self-audit web app (WCAG 2.1 AA)
+        run: node cli/cli.js "file://${GITHUB_WORKSPACE}/index.html" --standard WCAG21 --threshold AA --disable-sandbox
       - name: Figma plugin tests
         run: node --test figma-plugin/code.test.js
 

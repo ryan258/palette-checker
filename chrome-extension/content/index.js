@@ -1,11 +1,17 @@
 import './dom-utils.js';
-import './extraction.js';
+import { extractColors, extractElementPairs } from './extraction.js';
 import './picker.js';
 import { initColorBlindnessFilters } from './simulation.js';
-import './focus-audit.js';
+import { auditFocusIndicators } from './focus-audit.js';
 import './theme-audit.js';
 import './mutation.js';
 import './message-handler.js';
+
+globalThis.__chromacheckContent = {
+  extractElementPairs,
+  extractColors,
+  auditFocusIndicators,
+};
 
 if (document.readyState === 'loading') {
   document.addEventListener('DOMContentLoaded', initColorBlindnessFilters, {
