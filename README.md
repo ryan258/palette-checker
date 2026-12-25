@@ -98,13 +98,14 @@ The web app itself has no build or test step. The subprojects do:
 
 ```bash
 npm ci --prefix cli                                        # once, for Puppeteer
+npx --prefix cli puppeteer browsers install chrome         # if local Chrome isn't cached
 node --test chrome-extension/tests/*.test.js                # all extension/unit/browser/freshness tests
 npm --prefix cli test
 node --test figma-plugin/code.test.js
 ./chrome-extension/build.sh                                 # regenerate the content bundle
 ```
 
-CI runs all four suites plus a syntax check and a content-script bundle freshness gate before deploying.
+CI runs all four suites, a syntax check, a content-script bundle freshness gate, and a WCAG 2.1 AA self-audit of `index.html` before deploying.
 
 ## Technology Stack
 

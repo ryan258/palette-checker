@@ -22,7 +22,7 @@ Effort key: **S** = hours, **M** = days, **L** = a week+.
 
 ## Tier 1 — The gap between "nice tool" and "professional tool"
 
-### 1.1 WCAG Success Criterion mapping on every finding
+### 1.1 WCAG Success Criterion mapping on every finding *(Shipped — core map & badges)*
 
 **Problem:** Findings say "Fail" but never cite the normative reference. A professional
 auditor must report *"fails SC 1.4.3 Contrast (Minimum), Level AA"* — right now they
@@ -253,7 +253,7 @@ back. **Effort: M.**
 
 ## Tier 4 — Fix engine upgrades
 
-### 4.1 APCA-targeted fix suggestions
+### 4.1 APCA-targeted fix suggestions *(Shipped — `suggestPassingColorAPCA`)*
 
 **Problem:** `getSuggestedFixes()` targets WCAG ratios even in APCA mode (roadmap P3).
 An APCA-native tool suggesting WCAG-derived fixes undermines the positioning.
@@ -295,7 +295,7 @@ The plugin currently extracts a flat palette from the selection (`code.js` is 10
 lines). That's the "flat palette is a lie" anti-pattern the extension roadmap itself
 calls out. Designers are half the professional audience; this is the weakest component.
 
-### 5.1 Text-node pair analysis
+### 5.1 Text-node pair analysis *(Shipped)*
 
 **Proposal:** Walk selected frames with `node.findAll(n => n.type === "TEXT")`; for each
 text node take its fill + `findCompositeBackground()` (already implemented!), plus
@@ -377,7 +377,7 @@ everything in Tier 3 (state checking, sampling, iframes all need regression cove
 before they're trustworthy). Build the fixture page *first* and grow it with every
 Tier 3 feature. **Effort: L, amortized.**
 
-### 7.3 The tool must pass its own audit — in CI
+### 7.3 The tool must pass its own audit — in CI *(Shipped)*
 
 **Proposal:** Add a GitHub Actions job: serve the web app, run the ChromaCheck CLI
 against it, fail on violations. Dogfooding as a public badge ("audited by itself, every

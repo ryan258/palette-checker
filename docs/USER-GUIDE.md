@@ -265,8 +265,7 @@ persistent side panel.
 3. Click **Load unpacked** and select the `chrome-extension/` directory.
 4. Click the ChromaCheck icon to open the side panel.
 
-(Firefox manifest metadata is included, but the Chrome/Edge side-panel workflow is the
-primary supported path.)
+(Chrome and Edge Chromium side-panel workflows are the supported paths.)
 
 ### 4.2 What you can do
 

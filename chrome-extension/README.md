@@ -13,14 +13,6 @@ ChromaCheck is a contrast-first accessibility tool that understands both current
 3. Click **Load unpacked** and select this `chrome-extension/` directory
 4. Click the ChromaCheck icon in the toolbar to open the side panel
 
-### Firefox
-
-1. Go to `about:debugging#/runtime/this-firefox`
-2. Click **Load Temporary Add-on**
-3. Select `manifest.json` from this directory
-
-Firefox manifest metadata is included, but the Chrome/Edge side-panel workflow is the primary validated path in this repo.
-
 The popup loads ES modules directly. The bundled content script in `content/content.js` is checked in, so you only need `./build.sh` after changing files under `content/`.
 
 ## What It Does
@@ -149,7 +141,7 @@ Nothing is transmitted off-device. Scan history, pins, and settings live in `chr
 |---------|--------|
 | Chrome | Full support |
 | Edge | Full support (Chromium) |
-| Firefox | Manifest metadata included; validate side-panel and DevTools behavior on your target version |
+| Firefox | Not currently supported (unvalidated) |
 
 ## Further Reading
 

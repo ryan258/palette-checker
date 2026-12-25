@@ -4,6 +4,14 @@ All notable changes to this project will be documented in this file.
 
 ## [Unreleased]
 
+### Added — Contrast Engine, Figma, & CI Hardening
+
+- **Centralized WCAG Success Criterion metadata**: `ISSUE_SC_MAP` and `getIssueSuccessCriterion()` now live in `chrome-extension/shared/contrast.js`, attaching normative SC metadata (`1.4.3`, `1.4.11`, `2.4.7 / 1.4.11`, `1.4.1`, `2.5.8`) to every issue in `buildIssuesData()`, displayed as `SC` badges in the extension and reused directly by `cli/report.js`.
+- **APCA-targeted fix suggestions**: Added `suggestPassingColorAPCA()` and `{ standard: "APCA", targetLc }` support to `getSuggestedFixes()`, so APCA mode suggests fixes that meet the target `Lc` threshold instead of WCAG ratios.
+- **Figma text-node pair analysis**: `figma-plugin/code.js` and `figma-plugin/ui.html` now inspect `TEXT` nodes against their composited parent backgrounds using Figma's exact `fontSize`/`fontWeight` for large-text-aware WCAG grading, rendered above the palette matrix.
+- **CI self-audit & direct CLI content hook**: `chrome-extension/content/index.js` now exposes `globalThis.__chromacheckContent`, replacing the fragile regex IIFE rewrite in `cli/cli.js`. CI now runs `cli/cli.js` against `index.html` (WCAG 2.1 AA) before deploying.
+- **Truth-in-labeling cleanups**: Removed unvalidated Firefox `gecko` metadata from `chrome-extension/manifest.json`, renamed "Domain Comparison" to "History by Site", and clarified low-vision (approximate preview) and split-screen (CSP/X-Frame-Options) limits in the extension UI.
+
 ### Fixed — Contrast Accuracy Audit
 
 A full code review of all four surfaces (web app, extension, CLI, Figma plugin) found three defects in the shared contrast math. All are resolved and verified against the APCA-W3 reference implementation.

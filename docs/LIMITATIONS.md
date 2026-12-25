@@ -143,7 +143,7 @@ area and focused-to-unfocused contrast requirements.
 The audit also moves focus through the page as it runs, which can trigger scroll jumps,
 open dropdowns, or fire analytics events on some sites.
 
-### Domain comparison
+### History by site (domain comparison)
 
 This is **scan history grouped by hostname**, not a crawler. It only knows about pages you
 scanned manually, one at a time. It will not discover pages on its own.
@@ -165,7 +165,7 @@ the others require manual confirmation. Expect some false positives.
 | Extension issues per scan | 500 | Additional findings are dropped from the interactive list after sorting worst-first |
 | Scan history per page | 10 | Oldest scans evicted |
 | Pages retained in history | 15 | Least-recently-scanned pages evicted |
-| Domain comparison | 8 pages | Only the 8 most recent scans on that host |
+| History by site | 8 pages | Only the 8 most recent scans on that host |
 
 The 500-issue cap applies to the extension's interactive view and saved extension history.
 On a very large page you are seeing the 500 worst findings there, not all of them — fix and

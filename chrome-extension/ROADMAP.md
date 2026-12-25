@@ -93,7 +93,7 @@ This is the value proposition: scan -> find real issues -> suggest fixes -> prev
 - [ ] Skip off-screen elements during initial scan and analyze them lazily on scroll (viewport-priority scanning)
 - [ ] Add severity-aware explanations that vary by how far the pair misses the threshold, not static per-type strings
 - [ ] Group-level fix preview (apply a single fix across all matching selectors, not just one element)
-- [ ] Improve fix suggestion for APCA mode (current suggestions target WCAG ratio; should target Lc threshold based on actual font size)
+- [x] Improve fix suggestion for APCA mode (suggestions now target `Lc` thresholds via `suggestPassingColorAPCA` when APCA mode is active)
 
 ---
 
@@ -106,16 +106,16 @@ Several features are implemented thinly enough that they mislead users or contri
 ### Downgrade or rework
 
 - [x] **Contrast matrix** -- Moved below page issues in the UI. Element-pair issues are now the primary view. Matrix has its own filter legend and count indicator.
-- [ ] **Split-screen comparison** -- Document the CSP/X-Frame-Options limitation prominently. Consider removing entirely if it can't work on most production sites. Evaluate using a canvas-based approach instead of iframe mirroring.
-- [ ] **Low vision simulation** -- Add a disclaimer that these are rough CSS approximations, not clinically calibrated simulations. Consider labeling as "preview" quality.
+- [x] **Split-screen comparison** -- CSP/X-Frame-Options caveat is now stated directly in the settings UI and `docs/LIMITATIONS.md`.
+- [x] **Low vision simulation** -- Labeled as an approximate CSS preview (not clinically calibrated) in the settings UI and `docs/LIMITATIONS.md`.
 - [ ] **Theme audit** -- Document that it only works for class/attribute-based theme toggles. JS-driven themes, SSR-rendered themes, and `prefers-color-scheme` media queries (as opposed to the `color-scheme` CSS property) are not supported.
-- [ ] **Domain comparison** -- Rename or reframe. It's scan history grouped by hostname, not automated cross-page crawling. Set expectations accurately in the UI.
+- [x] **Domain comparison** -- Renamed to **History by Site** in the UI to set accurate expectations.
 
 ### Not yet implemented (remove false checkmarks)
 
 - [ ] **HTML/PDF report export** -- Only JSON export exists. Either build a self-contained HTML report or stop claiming HTML/PDF support.
 - [x] **CLI / Node API** -- A real CLI now exists at [`cli/`](../cli/): `chromacheck <url> --standard --threshold --format` via Puppeteer plus the shared contrast library, with exit codes for CI. Pure audit logic lives in `cli/cli-helpers.js` and is unit-tested without Puppeteer.
-- [ ] **Firefox validation** -- Manifest metadata is present but the extension has not been validated on Firefox. Remove the claim of full Firefox support until tested.
+- [x] **Firefox validation** -- Removed unvalidated `browser_specific_settings.gecko` claim from `manifest.json` until Firefox side-panel support is validated.
 - [ ] **WCAG 2.2 focus coverage** -- Focus visibility and adjacent-color contrast are checked, but Focus Not Obscured (SC 2.4.11/2.4.12) and Focus Appearance at AAA (SC 2.4.13: minimum area and focused-to-unfocused contrast) are not implemented.
 
 ---

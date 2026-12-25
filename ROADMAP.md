@@ -23,7 +23,7 @@ This roadmap outlines potential future features and enhancements for the WCAG Co
 
 ## Phase 4: Platform Expansion
 
-- [x] **Figma Plugin**: Port the core logic into a Figma plugin so designers can check contrast directly on their artboards.
+- [x] **Figma Plugin**: Port the core logic into a Figma plugin so designers can check text-node contrast (with font-size/weight-aware WCAG grading) and selection palettes directly on their artboards.
 - [x] **Browser Extension**: Chrome extension MVP with a persistent side panel, page color extraction, contrast matrix, element picker, and a shared WCAG 2.1 + APCA calculation engine. See [`chrome-extension/ROADMAP.md`](chrome-extension/ROADMAP.md) for the full extension roadmap.
 - [x] **Headless CLI**: `chromacheck <url> --standard --threshold --format` in [`cli/`](cli/), running the shared contrast engine over a Puppeteer-rendered page with non-zero exit codes for CI gating.
 
@@ -32,5 +32,6 @@ This roadmap outlines potential future features and enhancements for the WCAG Co
 - [x] **APCA Reference Conformance**: `calcAPCA()` matches APCA-W3 0.1.9 exactly, including the low-contrast offset. Enforced every CI run against an independently transcribed reference. See [`CHANGELOG.md`](CHANGELOG.md).
 - [x] **Cross-Surface Parity**: CI compares the web app and extension implementations across 42,050 color pairs and four typography settings, covering APCA scores, WCAG ratios, and both compliance ladders (`chrome-extension/tests/parity.test.js`).
 - [x] **Bundle Freshness Enforcement**: CI fails if the committed content-script bundle drifts from its sources.
+- [x] **CI Self-Audit Dogfooding**: CI runs `cli/cli.js` against the root static web app (`index.html`) at WCAG 2.1 AA on every run.
 - [ ] **Single Source of Contrast Math**: The engine is currently reimplemented in `script.js`, `chrome-extension/shared/contrast.js`, `chrome-extension/content/color-utils.js`, and `figma-plugin/ui.html`. Parity is verified by test rather than guaranteed by structure. Collapse to one shared module the zero-build web app can consume without a bundler.
 - [ ] **Background Image Contrast**: Elements over images or gradients are scored against the solid color underneath. The extension now flags this; neither surface measures it. Sample the dominant stop or the rendered pixels.
