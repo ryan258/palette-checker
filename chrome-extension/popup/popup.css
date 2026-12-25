@@ -949,14 +949,6 @@ body::-webkit-scrollbar-thumb {
   flex-shrink: 0;
 }
 
-.issue-text-preview {
-  color: var(--text-secondary);
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-  min-width: 0;
-}
-
 .issue-token {
   display: inline-flex;
   align-items: center;

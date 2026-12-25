@@ -9,6 +9,3 @@ export async function copyToClipboard(text, label) {
     console.error("Failed to copy:", err);
   }
 }
-
-// Backward-compatible alias
-export const copyPayloadToClipboard = copyToClipboard;

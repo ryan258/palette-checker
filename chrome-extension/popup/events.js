@@ -8,7 +8,7 @@ import { getCurrentAnalysisPairs, recomputeAnalysis } from './analysis.js';
 import { setupRuntimeListeners, syncPickerStateFromStorage, syncWorkspaceFromActiveTab, toggleAutoSync } from './sync.js';
 import { setAnalysis, render, refreshHistory, togglePin, clearStatusBanner, setExtractLoading, setPickerActive, clearPickedView, getIssueSummary, renderIssues, filterCombinations } from './render.js';
 import { applyVisionSettings, handleExtract, handleFocusAudit, handleThemeAudit, handlePicker } from './actions.js';
-import { copyToClipboard, copyPayloadToClipboard } from './clipboard.js';
+import { copyToClipboard } from './clipboard.js';
 
 extractBtn.addEventListener("click", () => {
   void handleExtract();
@@ -315,7 +315,7 @@ issuesList.addEventListener("click", (event) => {
 
   if (event.target.classList.contains("btn-copy-fix")) {
     const rule = event.target.dataset.rule;
-    void copyPayloadToClipboard(rule, "CSS fix");
+    void copyToClipboard(rule, "CSS fix");
     return;
   }
 
@@ -394,7 +394,7 @@ batchCopyBtn.addEventListener("click", () => {
     .filter(Boolean);
 
   if (!rules.length) return;
-  void copyPayloadToClipboard(rules.join("\n\n"), "CSS patch");
+  void copyToClipboard(rules.join("\n\n"), "CSS patch");
 });
 
 batchClearBtn.addEventListener("click", () => {

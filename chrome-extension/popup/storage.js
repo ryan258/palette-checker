@@ -1,5 +1,5 @@
 import { PICKER_STATE_KEY, ANALYSIS_BY_URL_KEY, PINNED_ITEMS_KEY, MAX_SAVED_ANALYSES, MAX_HISTORY_PER_PAGE, SETTINGS_KEY } from './constants.js';
-import { state } from './state.js';
+import { state, DEFAULT_SETTINGS } from './state.js';
 import { getIssueStableKey, normalizeSavedScan } from './utils.js';
 
 const VALID_STANDARDS = new Set(["WCAG21", "WCAG22", "APCA"]);
@@ -20,15 +20,6 @@ const VALID_LOW_VISION_MODES = new Set([
   "contrast-loss",
   "field-loss",
 ]);
-const DEFAULT_SETTINGS = {
-  autoSync: false,
-  consoleWarnings: false,
-  cvdMode: "none",
-  lowVisionMode: "none",
-  splitView: false,
-  standard: "WCAG21",
-  githubRepoUrl: "",
-};
 
 export function normalizeSettings(settings, options = {}) {
   const normalized = options.withDefaults ? { ...DEFAULT_SETTINGS } : {};
@@ -104,7 +95,7 @@ export async function readAnalysisMap() {
 export async function writeAnalysisMap(analyses) {
   await chrome.storage.local.set({ [ANALYSIS_BY_URL_KEY]: analyses });
 }
-export async function saveAnalysisForPage(pageContext, scanOrPalette, extractedAt) {
+export async function saveAnalysisForPage(pageContext, scanOrPalette) {
   const pageUrl =
     typeof pageContext?.url === "string" ? pageContext.url.trim() : "";
   if (!pageUrl) return;
@@ -124,23 +115,16 @@ export async function saveAnalysisForPage(pageContext, scanOrPalette, extractedA
     ? normalizeSavedScan(pageHistory[0])
     : null;
 
-  const nextScan = Array.isArray(scanOrPalette)
-    ? {
-        title: pageTitle,
-        palette: scanOrPalette,
-        extractedAt,
-        issues: [],
-      }
-    : {
-        title: scanOrPalette?.title || pageTitle,
-        palette: Array.isArray(scanOrPalette?.palette)
-          ? scanOrPalette.palette
-          : [],
-        extractedAt: scanOrPalette?.extractedAt || extractedAt || Date.now(),
-        issues: Array.isArray(scanOrPalette?.issues)
-          ? scanOrPalette.issues
-          : [],
-      };
+  const nextScan = {
+    title: scanOrPalette?.title || pageTitle,
+    palette: Array.isArray(scanOrPalette?.palette)
+      ? scanOrPalette.palette
+      : [],
+    extractedAt: scanOrPalette?.extractedAt || Date.now(),
+    issues: Array.isArray(scanOrPalette?.issues)
+      ? scanOrPalette.issues
+      : [],
+  };
 
   // Add new scan at the top
   pageHistory.unshift(nextScan);
@@ -166,15 +150,6 @@ export async function saveAnalysisForPage(pageContext, scanOrPalette, extractedA
 
   await writeAnalysisMap(Object.fromEntries(trimmedEntries));
   return previousLatest;
-}
-export async function saveAnalysisForCurrentPage(scanOrPalette, extractedAt) {
-  // Snapshot the identity before the first asynchronous storage read so a tab
-  // switch cannot redirect this write to a different page midway through it.
-  const pageContext = {
-    title: state.pageContext.title,
-    url: state.pageContext.url,
-  };
-  return saveAnalysisForPage(pageContext, scanOrPalette, extractedAt);
 }
 export async function loadSavedAnalysis(url) {
   if (!url) return null;

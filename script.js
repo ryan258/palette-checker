@@ -519,21 +519,6 @@ function normalizeImageStatus(value) {
   return value.replace(/\s+/g, " ").trim().slice(0, IMAGE_STATUS_MAX_LENGTH);
 }
 
-function getLevelRank(level) {
-  switch (level) {
-    case "Fail":
-      return 0;
-    case "AA Large":
-      return 1;
-    case "AA":
-      return 2;
-    case "AAA":
-      return 3;
-    default:
-      return 0;
-  }
-}
-
 function getColorDistance(hexA, hexB) {
   const a = hexToRgb255(hexA);
   const b = hexToRgb255(hexB);
