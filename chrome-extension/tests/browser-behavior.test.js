@@ -544,12 +544,35 @@ async function startServer(routes) {
   };
 }
 
+function resolveChromeExecutablePath() {
+  if (process.env.PUPPETEER_EXECUTABLE_PATH) {
+    return process.env.PUPPETEER_EXECUTABLE_PATH;
+  }
+  const fsSync = require("node:fs");
+  try {
+    const managed = puppeteer.executablePath();
+    if (managed && fsSync.existsSync(managed)) return undefined;
+  } catch {
+    // Fall through to system Chrome candidates
+  }
+  const candidates = [
+    "/Applications/Google Chrome.app/Contents/MacOS/Google Chrome",
+    "/Applications/Chromium.app/Contents/MacOS/Chromium",
+    "/usr/bin/google-chrome",
+    "/usr/bin/chromium",
+    "/usr/bin/chromium-browser",
+  ];
+  return candidates.find((candidate) => fsSync.existsSync(candidate));
+}
+
 async function withBrowser(routes, pathname, callback) {
   const server = await startServer(routes);
   let browser;
   try {
+    const executablePath = resolveChromeExecutablePath();
     browser = await puppeteer.launch({
       headless: "new",
+      ...(executablePath ? { executablePath } : {}),
       args: ["--no-sandbox", "--disable-setuid-sandbox"],
     });
     const page = await browser.newPage();
