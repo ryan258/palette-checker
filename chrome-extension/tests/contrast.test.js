@@ -135,4 +135,19 @@ test("builds issues data properly given strict settings parameters", () => {
   });
   assert.equal(issues22.length, 2);
   assert.ok(issues22.find((i) => i.type === "target-size"));
+  assert.equal(issues22.find((i) => i.type === "text").wcagCriterion.sc, "1.4.3");
+  assert.equal(
+    issues22.find((i) => i.type === "target-size").wcagCriterion.sc,
+    "2.5.8",
+  );
+});
+
+test("APCA-targeted fix suggestions meet the requested Lc threshold", () => {
+  const fixes = getSuggestedFixes("#888888", "#ffffff", 4.5, {
+    standard: "APCA",
+    targetLc: 60,
+  });
+  assert.ok(fixes.text);
+  assert.ok(Math.abs(fixes.text.afterApca) >= 60);
+  assert.ok(fixes.recommended);
 });

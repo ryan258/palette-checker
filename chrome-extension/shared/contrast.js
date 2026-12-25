@@ -25,31 +25,6 @@ function hexToRgb(hex) {
   };
 }
 
-function rgbStringToHex(rgbStr) {
-  const match = rgbStr.match(
-    /rgba?\(\s*(\d+)\s*,\s*(\d+)\s*,\s*(\d+)\s*(?:,\s*[\d.]+)?\s*\)/,
-  );
-  if (!match) return null;
-  const r = parseInt(match[1], 10);
-  const g = parseInt(match[2], 10);
-  const b = parseInt(match[3], 10);
-  if (r > 255 || g > 255 || b > 255) return null;
-  return (
-    "#" +
-    r.toString(16).padStart(2, "0") +
-    g.toString(16).padStart(2, "0") +
-    b.toString(16).padStart(2, "0")
-  );
-}
-
-function isTransparent(rgbStr) {
-  if (!rgbStr || rgbStr === "transparent") return true;
-  const match = rgbStr.match(
-    /rgba\(\s*\d+\s*,\s*\d+\s*,\s*\d+\s*,\s*([\d.]+)\s*\)/,
-  );
-  return match && parseFloat(match[1]) === 0;
-}
-
 function getRelativeLuminance(hex) {
   const rgb = hexToRgb(hex);
   if (!rgb) return 0;
@@ -291,26 +266,73 @@ function suggestPassingColor(hexToChange, fixedHex, targetRatio = 4.5) {
   return lightDiff < darkDiff ? lightPassed : darkPassed;
 }
 
+function suggestPassingColorAPCA(
+  hexToChange,
+  fixedHex,
+  targetLc = 60,
+  isForeground = true,
+) {
+  const startHsl = hexToHsl(hexToChange);
+  if (!startHsl) return null;
+
+  const scoreFor = (candidate) =>
+    Math.abs(
+      isForeground
+        ? calcAPCA(candidate, fixedHex)
+        : calcAPCA(fixedHex, candidate),
+    );
+
+  if (scoreFor(hexToChange) >= targetLc) {
+    return hexToChange.toLowerCase();
+  }
+
+  let lightPassed = null;
+  for (let l = Math.max(0, startHsl.l); l <= 1; l += 0.01) {
+    const candidate = hslToHex(startHsl.h, startHsl.s, l);
+    if (scoreFor(candidate) >= targetLc) {
+      lightPassed = candidate;
+      break;
+    }
+  }
+
+  let darkPassed = null;
+  for (let l = Math.min(1, startHsl.l); l >= 0; l -= 0.01) {
+    const candidate = hslToHex(startHsl.h, startHsl.s, l);
+    if (scoreFor(candidate) >= targetLc) {
+      darkPassed = candidate;
+      break;
+    }
+  }
+
+  if (!lightPassed && !darkPassed) return null;
+  if (!lightPassed) return darkPassed;
+  if (!darkPassed) return lightPassed;
+
+  const lightDiff = Math.abs(hexToHsl(lightPassed).l - startHsl.l);
+  const darkDiff = Math.abs(startHsl.l - hexToHsl(darkPassed).l);
+  return lightDiff < darkDiff ? lightPassed : darkPassed;
+}
+
 const fixSuggestionCache = new Map();
 
-function getSuggestedFixes(textHex, bgHex, targetRatio = 4.5) {
+function getSuggestedFixes(textHex, bgHex, targetRatio = 4.5, options = {}) {
   const originalText = textHex.toLowerCase();
   const originalBg = bgHex.toLowerCase();
-  const cacheKey = `${originalText}:${originalBg}:${targetRatio}`;
+  const useApca = options?.standard === "APCA";
+  const targetLc = Number.isFinite(options?.targetLc) ? options.targetLc : 60;
+  const cacheKey = useApca
+    ? `${originalText}:${originalBg}:APCA:${targetLc}`
+    : `${originalText}:${originalBg}:${targetRatio}`;
   if (fixSuggestionCache.has(cacheKey)) {
     return fixSuggestionCache.get(cacheKey);
   }
 
-  const textSuggestion = suggestPassingColor(
-    originalText,
-    originalBg,
-    targetRatio,
-  );
-  const bgSuggestion = suggestPassingColor(
-    originalBg,
-    originalText,
-    targetRatio,
-  );
+  const textSuggestion = useApca
+    ? suggestPassingColorAPCA(originalText, originalBg, targetLc, true)
+    : suggestPassingColor(originalText, originalBg, targetRatio);
+  const bgSuggestion = useApca
+    ? suggestPassingColorAPCA(originalBg, originalText, targetLc, false)
+    : suggestPassingColor(originalBg, originalText, targetRatio);
 
   const buildOption = (property, original, suggestion, other) => {
     if (!suggestion) return null;
@@ -319,6 +341,8 @@ function getSuggestedFixes(textHex, bgHex, targetRatio = 4.5) {
     const nextText = property === "color" ? suggestion : originalText;
     const nextBg = property === "background-color" ? suggestion : originalBg;
     const afterRatio = getContrastRatio(nextText, nextBg);
+    const beforeApca = calcAPCA(originalText, originalBg);
+    const afterApca = calcAPCA(nextText, nextBg);
     const originalHsl = hexToHsl(original);
     const nextHsl = hexToHsl(suggestion);
 
@@ -329,6 +353,8 @@ function getSuggestedFixes(textHex, bgHex, targetRatio = 4.5) {
       fixedHex: other,
       beforeRatio,
       afterRatio,
+      beforeApca,
+      afterApca,
       delta:
         Math.abs(originalHsl.h - nextHsl.h) * 0.25 +
         Math.abs(originalHsl.s - nextHsl.s) * 0.25 +
@@ -524,6 +550,76 @@ function buildCombinationsData(colors, settings) {
   });
 }
 
+const ISSUE_SC_MAP = {
+  text: {
+    sc: "1.4.3",
+    label: "Text contrast",
+    criterion: "WCAG 1.4.3 Contrast (Minimum)",
+    level: "AA",
+    impact: "Low-vision users may be unable to read the affected text.",
+    link: "https://www.w3.org/WAI/WCAG22/Understanding/contrast-minimum.html",
+  },
+  placeholder: {
+    sc: "1.4.3",
+    label: "Placeholder contrast",
+    criterion: "WCAG 1.4.3 Contrast (Minimum)",
+    level: "AA",
+    impact:
+      "Low-vision users may be unable to read placeholder hints inside form controls.",
+    link: "https://www.w3.org/WAI/WCAG22/Understanding/contrast-minimum.html",
+  },
+  "non-text": {
+    sc: "1.4.11",
+    label: "Non-text contrast",
+    criterion: "WCAG 1.4.11 Non-text Contrast",
+    level: "AA",
+    impact:
+      "Low-vision users may be unable to perceive the affected control or visual boundary.",
+    link: "https://www.w3.org/WAI/WCAG22/Understanding/non-text-contrast.html",
+  },
+  "focus-indicator": {
+    sc: "2.4.7 / 1.4.11",
+    label: "Focus indicator contrast",
+    criterion: "WCAG 2.4.7 Focus Visible and WCAG 1.4.11 Non-text Contrast",
+    level: "AA",
+    impact:
+      "Keyboard users may be unable to tell which interactive element currently has focus.",
+    link: "https://www.w3.org/WAI/WCAG22/Understanding/focus-visible.html",
+  },
+  "link-contrast": {
+    sc: "1.4.1",
+    label: "Link differentiation",
+    criterion: "WCAG 1.4.1 Use of Color",
+    level: "A",
+    impact:
+      "Users who do not perceive color differences may be unable to distinguish links from surrounding text.",
+    link: "https://www.w3.org/WAI/WCAG22/Understanding/use-of-color.html",
+  },
+  "target-size": {
+    sc: "2.5.8",
+    label: "Target size",
+    criterion: "WCAG 2.5.8 Target Size (Minimum)",
+    level: "AA",
+    impact:
+      "People with limited dexterity may have difficulty activating the affected target without errors.",
+    link: "https://www.w3.org/WAI/WCAG22/Understanding/target-size-minimum.html",
+  },
+};
+
+function getIssueSuccessCriterion(type) {
+  return (
+    ISSUE_SC_MAP[type] || {
+      sc: null,
+      label: String(type || "Accessibility issue"),
+      criterion: "Review against the configured accessibility standard",
+      level: null,
+      impact:
+        "The affected interface may be difficult for some users to operate or understand.",
+      link: null,
+    }
+  );
+}
+
 function shouldAnalyzePair(pair, settings) {
   if (!pair || typeof pair !== "object") return false;
   return shouldIncludeIssueType(pair.type, settings?.standard);
@@ -579,6 +675,7 @@ function buildIssuesData(pairs, settings) {
         wcagLevel,
         apcaScore,
         apcaLevel,
+        wcagCriterion: getIssueSuccessCriterion(pair.type),
       };
     })
     .sort((a, b) => {
@@ -664,6 +761,7 @@ if (typeof module !== "undefined" && module.exports) {
     APCA_GCO,
     APCA_RCO,
     CVD_MATRICES,
+    ISSUE_SC_MAP,
     buildCombinationsData,
     buildIssuesData,
     calcAPCA,
@@ -679,6 +777,7 @@ if (typeof module !== "undefined" && module.exports) {
     getComplianceLevel,
     getContextualComplianceLevel,
     getContrastRatio,
+    getIssueSuccessCriterion,
     getLevelRank,
     getRelativeLuminance,
     getScoreTone,
@@ -687,15 +786,14 @@ if (typeof module !== "undefined" && module.exports) {
     hexToHsl,
     hexToRgb,
     hslToHex,
-    isTransparent,
     isValidHex,
     normalizeStandard,
     parseRGBA,
     parseShadowColor,
-    rgbStringToHex,
     shouldAnalyzePair,
     shouldIncludeIssueType,
     simulateCVD,
     suggestPassingColor,
+    suggestPassingColorAPCA,
   };
 }

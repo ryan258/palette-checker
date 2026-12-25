@@ -3,64 +3,16 @@
 const fs = require("fs");
 const path = require("path");
 
-const contrastPath = fs.existsSync(
-  path.join(__dirname, "../chrome-extension/shared/contrast.js"),
-)
-  ? path.join(__dirname, "../chrome-extension/shared/contrast.js")
-  : path.join(__dirname, "./shared/contrast.js");
-
-const { getSuggestedFixes } = require(contrastPath);
 const {
+  getIssueSuccessCriterion,
+  getSuggestedFixes,
   isCliFailure,
+  isLargeText,
   isValidThresholdForStandard,
 } = require("./cli-helpers.js");
 
-const TYPE_DETAILS = {
-  text: {
-    label: "Text contrast",
-    criterion: "WCAG 1.4.3 Contrast (Minimum)",
-    impact: "Low-vision users may be unable to read the affected text.",
-  },
-  "non-text": {
-    label: "Non-text contrast",
-    criterion: "WCAG 1.4.11 Non-text Contrast",
-    impact:
-      "Low-vision users may be unable to perceive the affected control or visual boundary.",
-  },
-  "focus-indicator": {
-    label: "Focus indicator contrast",
-    criterion: "WCAG 2.4.7 Focus Visible and WCAG 1.4.11 Non-text Contrast",
-    impact:
-      "Keyboard users may be unable to tell which interactive element currently has focus.",
-  },
-  "link-contrast": {
-    label: "Link differentiation",
-    criterion: "WCAG 1.4.1 Use of Color",
-    impact:
-      "Users who do not perceive color differences may be unable to distinguish links from surrounding text.",
-  },
-  "target-size": {
-    label: "Target size",
-    criterion: "WCAG 2.5.8 Target Size (Minimum)",
-    impact:
-      "People with limited dexterity may have difficulty activating the affected target without errors.",
-  },
-};
-
 function detailFor(issue) {
-  return (
-    TYPE_DETAILS[issue.type] || {
-      label: String(issue.type || "Accessibility issue"),
-      criterion: "Review against the configured accessibility standard",
-      impact: "The affected interface may be difficult for some users to operate or understand.",
-    }
-  );
-}
-
-function isLargeText(issue) {
-  const size = Number.parseFloat(issue.fontSize) || 16;
-  const weight = Number.parseInt(issue.fontWeight, 10) || 400;
-  return size >= 24 || (size >= 18.66 && weight >= 700);
+  return getIssueSuccessCriterion(issue.type);
 }
 
 function requiredRatio(issue, settings) {

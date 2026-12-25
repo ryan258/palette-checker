@@ -9,7 +9,9 @@ const contrastPath = fs.existsSync(
 
 const {
   buildIssuesData,
+  getIssueSuccessCriterion,
   getLevelRank,
+  getSuggestedFixes,
   normalizeStandard,
 } = require(contrastPath);
 
@@ -82,6 +84,9 @@ function isCliFailure(issue, { standard, threshold }) {
 module.exports = {
   getRequiredAPCALevel,
   buildCliIssues,
+  getIssueSuccessCriterion,
+  getSuggestedFixes,
   isValidThresholdForStandard,
   isCliFailure,
+  isLargeText,
 };

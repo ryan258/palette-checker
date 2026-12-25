@@ -36,21 +36,6 @@ export function formatScanTimestamp(timestamp) {
     minute: "2-digit",
   }).format(timestamp)}`;
 }
-export function getStatusBadgeClass(level) {
-  switch (level) {
-    case "AAA":
-      return "status-aaa";
-    case "AA":
-      return "status-aa";
-    case "AA Large":
-      return "status-large";
-    default:
-      return "status-fail";
-  }
-}
-export function getScoreTone(level) {
-  return level === "Fail" ? "fail" : "pass";
-}
 export function getIssueStableKey(issue) {
   return (
     issue?.key ||
@@ -175,10 +160,14 @@ export function getIssueFixOptions(issue) {
   }
 
   const targetRatio = getIssueTargetRatio(issue);
+  const targetLc = targetRatio <= 3 ? 45 : 60;
   const suggestions = getSuggestedFixes(
     issue.textColor,
     issue.bgColor,
     targetRatio,
+    state.settings.standard === "APCA"
+      ? { standard: "APCA", targetLc }
+      : undefined,
   );
   const foregroundProperty = issue.foregroundProperty || "color";
   const baseSelector = issue.selector.replace(/::placeholder$/, "");

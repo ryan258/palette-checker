@@ -1,9 +1,9 @@
-import { buildCombinationsData, buildIssuesData, calcAPCA, formatAPCAScore, formatContrastRatio, getAPCAComplianceLevel, getAPCAPolarity, getAPCARecommendationDetails, getContextualComplianceLevel, getContrastRatio, getRelativeLuminance } from '../shared/contrast.esm.js';
+import { buildCombinationsData, buildIssuesData, calcAPCA, formatAPCAScore, formatContrastRatio, getAPCAComplianceLevel, getAPCAPolarity, getAPCARecommendationDetails, getContextualComplianceLevel, getContrastRatio, getRelativeLuminance, getScoreTone, getStatusBadgeClass } from '../shared/contrast.esm.js';
 import { EXTRACT_LABEL, EXTRACT_LOADING_LABEL, EMPTY_STATE_DEFAULT, EMPTY_STATE_UNSUPPORTED } from './constants.js';
 import { state } from './state.js';
 import { extractBtn, focusAuditBtn, themeAuditBtn, pickerBtn, pageTitle, pageUrl, pageDomain, scanStatus, statusBanner, metricColors, metricColorsDetail, metricPairs, metricPairsDetail, metricFails, metricFailsDetail, metricPass, metricPassDetail, paletteSection, paletteSwatches, colorCount, pickedSection, pickedResult, resultsSection, resultsCount, combinationsGrid, issuesSection, issuesList, issuesCount, batchCount, batchCopyBtn, batchClearBtn, diffSection, diffSummary, diffMeta, themeSection, themeSummary, themeList, themeCount, domainSection, domainSummary, domainList, domainCount, emptyState, historySection, historyList, historyCount, pinnedSection, pinnedList, pinnedCount } from './dom-elements.js';
 import { readAnalysisMap, savePinnedItems } from './storage.js';
-import { deriveDomain, formatPageUrl, formatScanTimestamp, getStatusBadgeClass, getScoreTone, getIssueStableKey, getIssueGroupTitle, normalizeSavedScan, getIssueExplanation, getPinnedStatusAlert, getIssuePreviewGlyph, buildIssueGroups, escapeHtml, escapeAttribute } from './utils.js';
+import { deriveDomain, formatPageUrl, formatScanTimestamp, getIssueStableKey, getIssueGroupTitle, normalizeSavedScan, getIssueExplanation, getPinnedStatusAlert, getIssuePreviewGlyph, buildIssueGroups, escapeHtml, escapeAttribute } from './utils.js';
 import { summarizeIssueList, computeScanDiff, computeDomainComparison } from './analysis.js';
 
 export function setAuditLoading(button, isLoading, label, loadingLabel) {
@@ -379,15 +379,7 @@ export function clearPickedView() {
   pickedResult.innerHTML = "";
   updateEmptyStateVisibility();
 }
-export function renderPickedResult(pickerResultOrFg, fallbackBg) {
-  const pickerResult =
-    pickerResultOrFg &&
-    typeof pickerResultOrFg === "object" &&
-    !Array.isArray(pickerResultOrFg)
-      ? pickerResultOrFg
-      : { fg: pickerResultOrFg, bg: fallbackBg };
-  const { fg, bg, fontSize, fontWeight, tagName } = pickerResult;
-
+export function renderPickedResult({ fg, bg, fontSize, fontWeight, tagName } = {}) {
   if (!fg || !bg) return;
 
   const wcagRatio = getContrastRatio(fg, bg);
@@ -641,6 +633,7 @@ export function buildIssueGroupElement(group) {
               : `<span class="issue-font">Grouped by shared contrast colors</span>`
           }
           <span class="issue-polarity">${escapeHtml(apcaDetails.polarity.label)}</span>
+          ${issue.wcagCriterion?.sc ? `<span class="issue-token" title="${escapeAttribute(issue.wcagCriterion.criterion)}">SC ${escapeHtml(issue.wcagCriterion.sc)}</span>` : ""}
           ${textTokens
             .map(
               (token) =>
