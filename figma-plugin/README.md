@@ -1,8 +1,9 @@
 # ChromaCheck Figma Plugin
 
-Local zero-build Figma plugin that scans the current selection for solid fill
-and stroke colors, then ranks every foreground/background pair with the same
-WCAG contrast ratio used by the static ChromaCheck app.
+Local zero-build Figma plugin that evaluates selected `TEXT` nodes against their
+composited parent backgrounds (using Figma's exact font size and weight for
+large-text WCAG grading) and also scans solid fills and strokes into a full
+palette contrast matrix.
 
 ## Use
 

@@ -81,6 +81,60 @@ function collectPaints(node, paints) {
   }
 }
 
+function rgbToHex(color) {
+  return `#${componentToHex(color.r)}${componentToHex(color.g)}${componentToHex(color.b)}`;
+}
+
+function resolveFontWeight(node) {
+  if (typeof node.fontWeight === "number" && Number.isFinite(node.fontWeight)) {
+    return node.fontWeight;
+  }
+  const style = String(node.fontName?.style || "").toLowerCase();
+  if (style.includes("black") || style.includes("heavy")) return 900;
+  if (style.includes("extrabold")) return 800;
+  if (style.includes("semibold") || style.includes("demibold")) return 600;
+  if (style.includes("bold")) return 700;
+  if (style.includes("medium")) return 500;
+  if (style.includes("light")) return 300;
+  return 400;
+}
+
+function collectTextPairs(node, pairs) {
+  if (!node || node.visible === false) return;
+  if (node.type === "TEXT" && Array.isArray(node.fills)) {
+    const solidFill = node.fills.find(
+      (p) => p && p.visible !== false && p.type === "SOLID",
+    );
+    if (solidFill) {
+      const fg = paintToHex(solidFill, node);
+      const bg = rgbToHex(findCompositeBackground(node));
+      if (fg && bg) {
+        const fontSize =
+          typeof node.fontSize === "number" && Number.isFinite(node.fontSize)
+            ? node.fontSize
+            : 16;
+        pairs.push({
+          name: String(node.name || "Text"),
+          text: String(node.characters || "").replace(/\s+/g, " ").trim().slice(0, 48),
+          fg,
+          bg,
+          fontSize,
+          fontWeight: resolveFontWeight(node),
+        });
+      }
+    }
+  }
+  if ("children" in node && Array.isArray(node.children)) {
+    node.children.forEach((child) => collectTextPairs(child, pairs));
+  }
+}
+
+function getSelectionTextPairs() {
+  const pairs = [];
+  figma.currentPage.selection.forEach((node) => collectTextPairs(node, pairs));
+  return pairs;
+}
+
 function getSelectionPalette() {
   const paints = new Set();
   figma.currentPage.selection.forEach((node) => collectPaints(node, paints));
@@ -92,11 +146,8 @@ figma.ui.onmessage = (message) => {
     figma.ui.postMessage({
       type: "scan-result",
       colors: getSelectionPalette(),
+      textPairs: getSelectionTextPairs(),
     });
-  }
-
-  if (message.type === "notify") {
-    figma.notify(message.message);
   }
 };
 

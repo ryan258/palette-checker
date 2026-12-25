@@ -78,3 +78,36 @@ test("Figma paint extraction blends transparent paints over parent background co
     "#1a1a1a",
   );
 });
+
+test("Figma text-node pair extraction resolves fg, composited bg, and typography", () => {
+  const context = loadPluginContext();
+  const frame = {
+    type: "FRAME",
+    visible: true,
+    fills: [{ type: "SOLID", visible: true, color: { r: 0.1, g: 0.1, b: 0.1 } }],
+    children: [],
+  };
+  const textNode = {
+    type: "TEXT",
+    name: "Hero Heading",
+    characters: "Accessible contrast",
+    visible: true,
+    fontSize: 24,
+    fontName: { family: "Inter", style: "Bold" },
+    fills: [{ type: "SOLID", visible: true, color: { r: 1, g: 1, b: 1 } }],
+    parent: frame,
+  };
+  frame.children.push(textNode);
+  context.figma.currentPage.selection = [frame];
+
+  const pairs = context.getSelectionTextPairs();
+  assert.equal(pairs.length, 1);
+  assert.deepEqual({ ...pairs[0] }, {
+    name: "Hero Heading",
+    text: "Accessible contrast",
+    fg: "#ffffff",
+    bg: "#1a1a1a",
+    fontSize: 24,
+    fontWeight: 700,
+  });
+});

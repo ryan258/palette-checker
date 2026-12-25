@@ -146,7 +146,13 @@
         return (Math.max(a, b) + 0.05) / (Math.min(a, b) + 0.05);
       }
 
-      function level(ratio) {
+      function level(ratio, fontSize = 16, fontWeight = 400) {
+        const isLarge = fontSize >= 24 || (fontSize >= 18.66 && fontWeight >= 700);
+        if (isLarge) {
+          if (ratio >= 4.5) return "AAA";
+          if (ratio >= 3) return "AA";
+          return "Fail";
+        }
         if (ratio >= 7) return "AAA";
         if (ratio >= 4.5) return "AA";
         if (ratio >= 3) return "AA Large";
@@ -171,19 +177,70 @@
           : null;
       }
 
-      function render(colors) {
+      function render(colors, textPairs = []) {
         const normalizedColors = (Array.isArray(colors) ? colors : [])
           .map(normalizeHex)
           .filter(Boolean);
-        summary.textContent = normalizedColors.length
-          ? `${normalizedColors.length} solid colors`
+        const normalizedTextPairs = (Array.isArray(textPairs) ? textPairs : [])
+          .map((pair) => {
+            const fg = normalizeHex(pair?.fg);
+            const bg = normalizeHex(pair?.bg);
+            if (!fg || !bg) return null;
+            const fontSize = Number(pair?.fontSize) || 16;
+            const fontWeight = Number(pair?.fontWeight) || 400;
+            const ratio = contrast(fg, bg);
+            return {
+              name: pair?.name || "Text",
+              text: pair?.text || "",
+              fg,
+              bg,
+              fontSize,
+              fontWeight,
+              ratio,
+              grade: level(ratio, fontSize, fontWeight),
+            };
+          })
+          .filter(Boolean)
+          .sort((a, b) => a.ratio - b.ratio);
+
+        const summaryParts = [];
+        if (normalizedTextPairs.length) {
+          summaryParts.push(`${normalizedTextPairs.length} text nodes`);
+        }
+        if (normalizedColors.length) {
+          summaryParts.push(`${normalizedColors.length} solid colors`);
+        }
+        summary.textContent = summaryParts.length
+          ? summaryParts.join(" · ")
           : "No solid colors in the selection";
+
         swatches.innerHTML = normalizedColors
           .map(
             (hex) =>
               `<div class="swatch" title="${escapeHtml(hex)}" style="background:${hex}"></div>`,
           )
           .join("");
+
+        const sections = [];
+        if (normalizedTextPairs.length) {
+          sections.push(
+            `<strong>Text Node Contrast</strong>` +
+              normalizedTextPairs
+                .map(
+                  (row) => `
+                <article class="result">
+                  <div class="sample" style="color:${row.fg};background:${row.bg};">Aa</div>
+                  <div>
+                    <strong>${escapeHtml(row.text || row.name)}</strong>
+                    <div class="meta">${escapeHtml(row.fg)} on ${escapeHtml(row.bg)} · ${row.fontSize}px/${row.fontWeight} · ${row.ratio.toFixed(2)}:1</div>
+                  </div>
+                  <span class="badge ${row.grade === "Fail" ? "fail" : "pass"}">${escapeHtml(row.grade)}</span>
+                </article>
+              `,
+                )
+                .join(""),
+          );
+        }
 
         const rows = [];
         normalizedColors.forEach((fg) => {
@@ -196,20 +253,27 @@
         });
         rows.sort((a, b) => a.ratio - b.ratio);
 
-        results.innerHTML = rows
-          .map(
-            (row) => `
-              <article class="result">
-                <div class="sample" style="color:${row.fg};background:${row.bg};">Aa</div>
-                <div>
-                  <strong>${escapeHtml(row.fg)} on ${escapeHtml(row.bg)}</strong>
-                  <div class="meta">${row.ratio.toFixed(2)}:1</div>
-                </div>
-                <span class="badge ${row.grade === "Fail" ? "fail" : "pass"}">${escapeHtml(row.grade)}</span>
-              </article>
-            `,
-          )
-          .join("");
+        if (rows.length) {
+          sections.push(
+            `<strong>Palette Matrix</strong>` +
+              rows
+                .map(
+                  (row) => `
+                <article class="result">
+                  <div class="sample" style="color:${row.fg};background:${row.bg};">Aa</div>
+                  <div>
+                    <strong>${escapeHtml(row.fg)} on ${escapeHtml(row.bg)}</strong>
+                    <div class="meta">${row.ratio.toFixed(2)}:1</div>
+                  </div>
+                  <span class="badge ${row.grade === "Fail" ? "fail" : "pass"}">${escapeHtml(row.grade)}</span>
+                </article>
+              `,
+                )
+                .join(""),
+          );
+        }
+
+        results.innerHTML = sections.join("");
       }
 
       scanBtn.addEventListener("click", () => {
@@ -220,7 +284,7 @@
         const message = event.data.pluginMessage;
         if (!message) return;
         if (message.type === "scan-result") {
-          render(message.colors || []);
+          render(message.colors || [], message.textPairs || []);
         }
         if (message.type === "selection-change") {
           summary.textContent = `${message.count} selected`;
